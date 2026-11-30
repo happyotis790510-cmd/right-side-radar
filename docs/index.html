@@ -72,6 +72,7 @@ summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:var
 .fl select{font:inherit;font-size:16px;background:#13171c;color:var(--ink);border:1px solid var(--line);border-radius:10px;min-height:40px;padding:0 8px}
 .carhead{width:34px;height:34px}
 .leaflet-container{font:inherit}
+.darktiles{filter:invert(1) hue-rotate(180deg) brightness(.85) contrast(.9)}
 @media(max-width:380px){.big b{font-size:24px}.name{font-size:23px}}
 @media(prefers-reduced-motion:no-preference){.card{animation:in .25s ease-out}@keyframes in{from{opacity:.3;transform:translateY(6px)}}}
 </style>
@@ -133,7 +134,7 @@ try { Object.assign(F, JSON.parse(localStorage.getItem('radarF') || '{}')); } ca
 
 // ---------- 地圖 ----------
 const map = L.map('map', { zoomControl: false, attributionControl: true, preferCanvas: true }).setView([24.99, 121.51], 15);
-L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', { maxZoom: 19, subdomains: 'abcd', attribution: '&copy; OpenStreetMap &copy; CARTO' }).addTo(map);
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, className: 'darktiles', attribution: '&copy; OpenStreetMap' }).addTo(map);
 const layer = L.layerGroup().addTo(map);
 const coneLayer = L.layerGroup().addTo(map);
 const carIcon = deg => L.divIcon({ className: '', iconSize: [34, 34], iconAnchor: [17, 17], html: '<svg class="carhead" viewBox="0 0 34 34" style="transform:rotate(' + (deg || 0) + 'deg)"><circle cx="17" cy="17" r="15" fill="#2dd4bf" fill-opacity=".18"/><path d="M17 4 L26 27 L17 22 L8 27 Z" fill="' + (deg == null ? '#9aa4b2' : '#2dd4bf') + '" stroke="#06201c" stroke-width="1.5"/></svg>' });
@@ -223,7 +224,15 @@ function chips(list) {
 const fmt = n => n == null ? '—' : Math.round(n).toLocaleString('zh-TW');
 const f1 = n => n == null ? '—' : (Math.round(n * 10) / 10).toFixed(1);
 function card(b) {
-  if (!b) { $('#card').innerHTML = '<div class="empty">' + (pos ? '這一側 350 公尺內沒有符合條件的成交。<br>試試「附近全部」或放寬篩選。' : '正在找你的位置…') + '</div>'; return; }
+  if (!b) {
+    let msg = '正在找你的位置…';
+    if (pos && B.length) {
+      let near = 1e9; for (const x of B) { const d = dist([pos.lat, pos.lng], [x.la, x.lo]); if (d < near) near = d; }
+      msg = near > 1500 ? '你現在不在資料範圍內（離最近一筆成交約 ' + (near / 1000).toFixed(1) + ' 公里）。<br>目前涵蓋：' + esc((meta.areas || []).join('、')) + '。'
+        : '這一側 350 公尺內沒有符合條件的成交。<br>試試「附近全部」或放寬篩選。';
+    }
+    $('#card').innerHTML = '<div class="empty">' + msg + '</div>'; return;
+  }
   const s = S(b), k = KIND[b.k];
   const age = b.y ? (NOW - b.y) : null;
   const title = b.nm || ('未命名社區（' + (b.a[0] || b.d) + '）');

@@ -12,9 +12,9 @@ const CACHE = path.join(ROOT, '.cache');
 const DOCS = path.join(ROOT, 'docs');
 fs.mkdirSync(CACHE, { recursive: true });
 
-// 範圍：新北 中和/永和/新店、台北 文山（之後要加區，改這裡）
+// 範圍：新北 中和/永和/新店、台北 松山/信義/大安/文山（之後要加區，改這裡）
 const NTPC = { '65000030': '中和區', '65000040': '永和區', '65000060': '新店區' };
-const TPE = { '63000080': '文山區' };
+const TPE = { '63000010': '松山區', '63000020': '信義區', '63000030': '大安區', '63000080': '文山區' };
 const LVR_CITY = { f: Object.values(NTPC), a: Object.values(TPE) };
 const YEARS = 2; // 抓最近幾年
 
