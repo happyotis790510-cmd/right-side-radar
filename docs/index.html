@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#111418">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>右邊是什麼｜實價雷達</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE  開車停紅燈時看一眼就懂：大字、高對比、只講重點
+   IDEA   汽車儀表板＋路邊建案看板：上面是方向盤視角的地圖，下面是一張「這棟」的看板
+   PICTURE 地圖上車頭箭頭與右側扇形，被選中的那棟亮起來
+   COLOUR 炭黑底、白字；預售粉、新成屋藍、中古黃；選中用青綠
+   TYPE   Noto Sans TC 900 數字、500 內文；LAYOUT 上地圖 42vh、下卡片可捲動 */
+:root{--bg:#111418;--panel:#1b2027;--line:#2c333d;--ink:#f4f6f8;--mute:#9aa4b2;--sel:#2dd4bf;--p:#f472b6;--n:#60a5fa;--u:#facc15;--warn:#fb923c}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.5 "Noto Sans TC",system-ui,sans-serif;-webkit-text-size-adjust:100%}
+body{display:flex;flex-direction:column;padding-bottom:env(safe-area-inset-bottom)}
+header{display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top) + 8px) 12px 8px;background:var(--bg)}
+header h1{font-size:17px;margin:0;font-weight:900;letter-spacing:.5px;flex:1;white-space:nowrap}
+#st{font-size:13px;color:var(--mute);text-align:right;line-height:1.3}
+#map{height:42vh;min-height:240px;background:#0b0d10}
+.bar{display:flex;gap:8px;padding:10px 12px;overflow-x:auto;scrollbar-width:none}
+.bar::-webkit-scrollbar{display:none}
+button,.btn{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:12px;min-height:44px;padding:0 14px;white-space:nowrap;flex:none;cursor:pointer}
+button.on{background:var(--sel);color:#06201c;border-color:var(--sel);font-weight:700}
+button:focus-visible{outline:3px solid var(--sel);outline-offset:2px}
+#chips{padding-top:0}
+.chip{display:flex;align-items:center;gap:8px;text-align:left;max-width:72vw}
+.chip .dot,.tag{display:inline-block;border-radius:99px}
+.chip .dot{width:10px;height:10px;flex:none}
+.chip small{color:var(--mute)}
+.chip.on small{color:#0b3b35}
+main{flex:1;overflow-y:auto;padding:0 12px 24px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px}
+.tag{font-size:13px;font-weight:700;padding:2px 10px;color:#111}
+.name{font-size:26px;line-height:1.15;font-weight:900;margin:8px 0 2px;text-wrap:balance}
+.sub{color:var(--mute);font-size:14px}
+.big{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0}
+.big div{background:#13171c;border-radius:14px;padding:10px 12px}
+.big b{display:block;font-size:28px;font-weight:900;line-height:1.1;font-variant-numeric:tabular-nums;white-space:nowrap}
+.big span{font-size:13px;color:var(--mute)}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;font-size:14px;margin-bottom:12px}
+.facts div{border-top:1px solid var(--line);padding-top:6px}
+.facts i{display:block;font-style:normal;color:var(--mute);font-size:12px}
+h3{font-size:15px;margin:16px 0 8px;color:var(--mute);font-weight:500}
+.rooms{display:flex;flex-direction:column;gap:6px}
+.rooms div{display:grid;grid-template-columns:4.5em 1fr 3.5em;align-items:center;gap:8px;font-size:14px}
+.rooms em{height:10px;border-radius:6px;background:var(--sel);display:block}
+.rooms s{text-decoration:none;text-align:right;color:var(--mute)}
+table{width:100%;border-collapse:collapse;font-size:13.5px;font-variant-numeric:tabular-nums}
+th{color:var(--mute);font-weight:500;text-align:right;padding:4px 4px;font-size:12px}
+td{text-align:right;padding:7px 3px;border-top:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+td.x{color:var(--warn)}
+.note{font-size:13px;color:var(--mute);margin-top:10px}
+.links{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.links a{color:var(--ink);text-decoration:none;background:#13171c;border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-size:15px}
+.empty{color:var(--mute);text-align:center;padding:28px 12px}
+#start{position:fixed;inset:0;z-index:2000;background:rgba(10,12,15,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center}
+#start h2{font-size:30px;margin:0;font-weight:900}
+#start p{color:var(--mute);max-width:30em;margin:0}
+#start button{background:var(--sel);color:#06201c;font-weight:900;font-size:20px;min-height:60px;padding:0 28px;border:0}
+details{margin-top:14px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:4px 14px}
+summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--mute)}
+.fl{display:flex;flex-wrap:wrap;gap:8px;padding-bottom:12px}
+.fl label{display:flex;align-items:center;gap:6px;min-height:40px;font-size:15px}
+.fl input[type=checkbox]{width:20px;height:20px;accent-color:var(--sel)}
+.fl select{font:inherit;font-size:16px;background:#13171c;color:var(--ink);border:1px solid var(--line);border-radius:10px;min-height:40px;padding:0 8px}
+.carhead{width:34px;height:34px}
+.leaflet-container{font:inherit}
+@media(max-width:380px){.big b{font-size:24px}.name{font-size:23px}}
+@media(prefers-reduced-motion:no-preference){.card{animation:in .25s ease-out}@keyframes in{from{opacity:.3;transform:translateY(6px)}}}
+</style>
+</head>
+<body>
+<header>
+  <h1>右邊是什麼</h1>
+  <div id="st">載入資料中…</div>
+</header>
+<div id="map"></div>
+<div class="bar" id="sides">
+  <button data-side="R" class="on">右手邊</button>
+  <button data-side="L">左手邊</button>
+  <button data-side="A">附近全部</button>
+  <button id="cmp">指南針</button>
+  <button id="recenter">回到我的位置</button>
+</div>
+<div class="bar" id="chips"></div>
+<main>
+  <div id="card"><div class="empty">正在找你的位置…<br>也可以直接點地圖上的圓點看那一棟。</div></div>
+  <details id="filt">
+    <summary>篩選條件</summary>
+    <div class="fl" id="kinds">
+      <label><input type="checkbox" value="p" checked>預售屋</label>
+      <label><input type="checkbox" value="n" checked>新成屋（5 年內）</label>
+      <label><input type="checkbox" value="u" checked>中古屋</label>
+    </div>
+    <div class="fl" id="btypes">
+      <label><input type="checkbox" value="大樓" checked>大樓</label>
+      <label><input type="checkbox" value="華廈" checked>華廈</label>
+      <label><input type="checkbox" value="公寓">公寓</label>
+      <label><input type="checkbox" value="透天">透天</label>
+    </div>
+    <div class="fl">
+      <label>屋齡上限 <select id="age"><option value="99">不限</option><option value="10">10 年</option><option value="20">20 年</option><option value="25">25 年</option><option value="30">30 年</option></select></label>
+      <label>總價中位數上限 <select id="maxp"><option value="99999">不限</option><option value="1500">1,500 萬</option><option value="2000">2,000 萬</option><option value="2300">2,300 萬</option><option value="3000">3,000 萬</option></select></label>
+      <label><input type="checkbox" id="r3">要有 3 房成交</label>
+    </div>
+  </details>
+  <p class="note" id="foot"></p>
+</main>
+<div id="start">
+  <h2>右邊是什麼</h2>
+  <p>開著它開車，停紅燈時就會顯示右手邊那棟的實價登錄。<br>按下開始後，請允許「位置」和「動作與方向」。</p>
+  <button id="go">開始</button>
+  <p style="font-size:13px">資料：內政部實價登錄、台北市與新北市門牌位置資料。開車時請讓乘客操作。</p>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const KIND = { p: ['預售屋', 'var(--p)', '#f472b6'], n: ['新成屋', 'var(--n)', '#60a5fa'], u: ['中古屋', 'var(--u)', '#facc15'] };
+const NOW = new Date().getFullYear();
+let B = [], meta = {}, side = 'R', pos = null, heading = null, headSrc = '', lastFix = null, selId = null, pinnedAt = 0, compassOn = false, compassHead = null, gpsHeadAt = 0;
+let F = { kinds: ['p', 'n', 'u'], bt: ['大樓', '華廈'], age: 99, maxp: 99999, r3: false };
+try { Object.assign(F, JSON.parse(localStorage.getItem('radarF') || '{}')); } catch (e) {}
+
+// ---------- 地圖 ----------
+const map = L.map('map', { zoomControl: false, attributionControl: true, preferCanvas: true }).setView([24.99, 121.51], 15);
+L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', { maxZoom: 19, subdomains: 'abcd', attribution: '&copy; OpenStreetMap &copy; CARTO' }).addTo(map);
+const layer = L.layerGroup().addTo(map);
+const coneLayer = L.layerGroup().addTo(map);
+const carIcon = deg => L.divIcon({ className: '', iconSize: [34, 34], iconAnchor: [17, 17], html: '<svg class="carhead" viewBox="0 0 34 34" style="transform:rotate(' + (deg || 0) + 'deg)"><circle cx="17" cy="17" r="15" fill="#2dd4bf" fill-opacity=".18"/><path d="M17 4 L26 27 L17 22 L8 27 Z" fill="' + (deg == null ? '#9aa4b2' : '#2dd4bf') + '" stroke="#06201c" stroke-width="1.5"/></svg>' });
+const me = L.marker([0, 0], { icon: carIcon(null), interactive: false, zIndexOffset: 1000 });
+
+// ---------- 幾何 ----------
+const R2 = Math.PI / 180;
+function dist(a, b) { const dLa = (b[0] - a[0]) * R2, dLo = (b[1] - a[1]) * R2; const x = Math.sin(dLa / 2) ** 2 + Math.cos(a[0] * R2) * Math.cos(b[0] * R2) * Math.sin(dLo / 2) ** 2; return 12742000 * Math.asin(Math.sqrt(x)); }
+function bearing(a, b) { const y = Math.sin((b[1] - a[1]) * R2) * Math.cos(b[0] * R2); const x = Math.cos(a[0] * R2) * Math.sin(b[0] * R2) - Math.sin(a[0] * R2) * Math.cos(b[0] * R2) * Math.cos((b[1] - a[1]) * R2); return (Math.atan2(y, x) / R2 + 360) % 360; }
+function dest(p, brg, m) { const d = m / 6371000, t = brg * R2, la = p[0] * R2, lo = p[1] * R2; const la2 = Math.asin(Math.sin(la) * Math.cos(d) + Math.cos(la) * Math.sin(d) * Math.cos(t)); const lo2 = lo + Math.atan2(Math.sin(t) * Math.sin(d) * Math.cos(la), Math.cos(d) - Math.sin(la) * Math.sin(la2)); return [la2 / R2, lo2 / R2]; }
+
+// ---------- 統計 ----------
+function stats(b) {
+  const ok = b.ds.filter(d => d[8] !== 1);
+  let unitOk = ok.filter(d => d[8] === 0 && d[4] > 0).map(d => d[4]).sort((x, y) => x - y);
+  let unitRough = false;
+  if (!unitOk.length) { unitOk = ok.filter(d => d[4] > 0).map(d => d[4]).sort((x, y) => x - y); unitRough = unitOk.length > 0; }
+  const tot = ok.map(d => d[2]).sort((x, y) => x - y);
+  const med = a => a.length ? a[Math.floor(a.length / 2)] : null;
+  const rooms = {}; ok.forEach(d => { const r = +d[5].split('/')[0]; const k = r >= 4 ? '4 房以上' : r === 0 ? '開放格局' : r + ' 房'; rooms[k] = (rooms[k] || 0) + 1; });
+  const pk = ok.filter(d => d[6]);
+  const pkType = {}; pk.forEach(d => { pkType[d[6]] = (pkType[d[6]] || 0) + 1; });
+  const pkPrice = pk.filter(d => d[7] > 0).map(d => d[7]).sort((x, y) => x - y);
+  const avgPin = ok.length ? ok.reduce((s, d) => s + d[3], 0) / ok.length : null;
+  return { unitRough, n: ok.length, nAll: b.ds.length, unitMed: med(unitOk), unitMin: unitOk[0], unitMax: unitOk[unitOk.length - 1], totMed: med(tot), totMin: tot[0], totMax: tot[tot.length - 1], rooms, pkShare: ok.length ? pk.length / ok.length : 0, pkType, pkMed: med(pkPrice), avgPin, has3: ok.some(d => +d[5].split('/')[0] >= 3) };
+}
+const cache = new Map();
+const S = b => { if (!cache.has(b.i)) cache.set(b.i, stats(b)); return cache.get(b.i); };
+function pass(b) {
+  if (!F.kinds.includes(b.k)) return false;
+  if (b.k !== 'p' && !F.bt.includes(b.bt)) return false;
+  if (b.y && NOW - b.y > F.age) return false;
+  const s = S(b);
+  if (s.totMed && s.totMed > F.maxp) return false;
+  if (F.r3 && !s.has3) return false;
+  return true;
+}
+
+// ---------- 找右手邊 ----------
+function candidates() {
+  if (!pos) return [];
+  const here = [pos.lat, pos.lng];
+  const list = [];
+  for (const b of B) {
+    if (!pass(b)) continue;
+    const d = dist(here, [b.la, b.lo]);
+    if (d > 350) continue;
+    let score = d, rel = null;
+    if (side !== 'A' && heading != null) {
+      rel = (bearing(here, [b.la, b.lo]) - heading + 360) % 360;
+      const want = side === 'R' ? 90 : 270;
+      const off = Math.abs(((rel - want + 540) % 360) - 180);
+      if (off > 75 && d > 25) continue;
+      score = d * (1 + off / 60);
+    }
+    if (b.pr === 'road') score *= 3;
+    list.push({ b, d, score });
+  }
+  return list.sort((x, y) => x.score - y.score).slice(0, 8);
+}
+
+// ---------- 畫面 ----------
+function drawMarkers() {
+  layer.clearLayers();
+  const bounds = map.getBounds().pad(0.3);
+  for (const b of B) {
+    if (!pass(b) || !bounds.contains([b.la, b.lo])) continue;
+    const s = S(b), sel = b.i === selId;
+    const m = L.circleMarker([b.la, b.lo], { radius: sel ? 11 : Math.min(4 + Math.sqrt(s.nAll) * 1.3, 10), color: sel ? '#2dd4bf' : '#111418', weight: sel ? 4 : 1.5, fillColor: KIND[b.k][2], fillOpacity: b.pr === 'road' ? .35 : .9 });
+    m.on('click', () => { select(b.i, true); });
+    m.addTo(layer);
+  }
+}
+function drawCone() {
+  coneLayer.clearLayers();
+  if (!pos || heading == null || side === 'A') return;
+  const here = [pos.lat, pos.lng], c = side === 'R' ? 90 : 270, pts = [here];
+  for (let a = -75; a <= 75; a += 15) pts.push(dest(here, heading + c + a, 220));
+  L.polygon(pts, { color: '#2dd4bf', weight: 1, fillOpacity: .12, interactive: false }).addTo(coneLayer);
+}
+function chips(list) {
+  $('#chips').innerHTML = list.slice(0, 6).map(({ b, d }) => {
+    const label = b.nm || (b.a[0] || '') ;
+    return '<button class="chip' + (b.i === selId ? ' on' : '') + '" data-id="' + esc(b.i) + '"><span class="dot" style="background:' + KIND[b.k][1] + '"></span><span>' + esc(label) + ' <small>' + Math.round(d) + 'm</small></span></button>';
+  }).join('');
+}
+const fmt = n => n == null ? '—' : Math.round(n).toLocaleString('zh-TW');
+const f1 = n => n == null ? '—' : (Math.round(n * 10) / 10).toFixed(1);
+function card(b) {
+  if (!b) { $('#card').innerHTML = '<div class="empty">' + (pos ? '這一側 350 公尺內沒有符合條件的成交。<br>試試「附近全部」或放寬篩選。' : '正在找你的位置…') + '</div>'; return; }
+  const s = S(b), k = KIND[b.k];
+  const age = b.y ? (NOW - b.y) : null;
+  const title = b.nm || ('未命名社區（' + (b.a[0] || b.d) + '）');
+  const rooms = Object.entries(s.rooms).sort((x, y) => y[1] - x[1]);
+  const pkTop = Object.entries(s.pkType).sort((x, y) => y[1] - x[1]).map(x => x[0]).slice(0, 2).join('、');
+  const recent = b.ds.slice(0, 6).map(d => '<tr><td>' + esc(d[0].slice(2, 7).replace('-', '/')) + '</td><td>' + (d[1] ? d[1] + 'F' : '—') + '</td><td>' + fmt(d[2]) + '</td><td>' + f1(d[3]) + '</td><td' + (d[8] ? ' class="x"' : '') + '>' + f1(d[4]) + (d[8] === 1 ? '*' : d[8] === 2 ? '†' : '') + '</td><td>' + esc(d[5].split('/')[0]) + '房</td><td>' + (d[6] ? esc(d[6].replace('坡道', '').replace('升降', '').replace('塔式車位', '塔').slice(0, 1)) + (d[7] ? ' ' + d[7] : '') : '—') + '</td></tr>').join('');
+  const q = encodeURIComponent(b.nm || (b.d + (b.a[0] || '').replace(/\d+號$/, '')));
+  $('#card').innerHTML = '<div class="card">' +
+    '<span class="tag" style="background:' + k[1] + '">' + k[0] + '</span> <span class="sub">' + esc(b.d) + '・' + esc(b.a.slice(0, 2).join('、')) + (b.pr === 'road' ? '・位置約略' : '') + '</span>' +
+    '<div class="name">' + esc(title) + '</div>' +
+    '<div class="sub">近 2 年成交 ' + s.nAll + ' 筆' + (s.nAll > s.n ? '（' + (s.nAll - s.n) + ' 筆特殊交易不計入）' : '') + '</div>' +
+    '<div class="big"><div><span>單價（扣車位）中位數</span><b>' + f1(s.unitMed) + ' 萬/坪</b><span>' + (s.unitMin ? f1(s.unitMin) + '–' + f1(s.unitMax) : '—') + '</span></div>' +
+    '<div><span>總價中位數</span><b>' + fmt(s.totMed) + ' 萬</b><span>' + (s.totMin ? fmt(s.totMin) + '–' + fmt(s.totMax) + ' 萬' : '—') + '</span></div></div>' +
+    '<div class="facts"><div><i>屋齡</i>' + (age != null ? (age <= 0 ? '新完工' : age + ' 年') + '（' + b.y + '）' : (b.k === 'p' ? '興建中' : '—')) + '</div>' +
+    '<div><i>總樓層</i>' + (b.f ? b.f + ' 樓' : '—') + '</div><div><i>型態</i>' + esc(b.bt || '—') + '</div>' +
+    '<div><i>總戶數</i>' + (b.hh ? esc(b.hh) + ' 戶' : '待補') + '</div><div><i>平均坪數</i>' + f1(s.avgPin) + ' 坪</div>' +
+    '<div><i>車位</i>' + (s.pkShare ? Math.round(s.pkShare * 100) + '% 有' + (s.pkMed ? '・約 ' + s.pkMed + ' 萬' : '') : '多半沒有') + '</div></div>' +
+    (pkTop ? '<div class="sub">車位類型：' + esc(pkTop) + '</div>' : '') +
+    '<h3>房型分布</h3><div class="rooms">' + rooms.map(([r, c]) => '<div><span>' + esc(r) + '</span><em style="width:' + Math.max(4, c / s.n * 100) + '%"></em><s>' + Math.round(c / s.n * 100) + '%</s></div>').join('') + '</div>' +
+    '<h3>最近成交</h3><div style="overflow-x:auto"><table><thead><tr><th>年/月</th><th>樓</th><th>總價萬</th><th>坪</th><th>單價</th><th>房</th><th>車位萬</th></tr></thead><tbody>' + recent + '</tbody></table></div>' +
+    '<p class="note">坪數與單價都已扣掉車位；車位欄「平 200」= 平面車位 200 萬、「機」= 機械。* 特殊交易（親友等）不計入統計；† 有車位但沒拆價，單價偏高。</p>' +
+    '<div class="links"><a href="https://sale.591.com.tw/?keywords=' + q + '" target="_blank" rel="noopener">591 找在賣的</a>' +
+    '<a href="https://www.google.com/maps/search/?api=1&query=' + b.la + ',' + b.lo + '" target="_blank" rel="noopener">Google 地圖</a>' +
+    '<a href="https://lvr.land.moi.gov.tw/" target="_blank" rel="noopener">實價登錄官網</a></div></div>';
+}
+function select(id, byUser) {
+  selId = id; if (byUser) pinnedAt = Date.now();
+  const b = B.find(x => x.i === id);
+  card(b); drawMarkers(); chips(lastList);
+  if (b && byUser) $('main').scrollTop = 0;
+}
+let lastList = [];
+function refresh(auto) {
+  lastList = candidates();
+  const userHolding = Date.now() - pinnedAt < 45000;
+  if (auto && !userHolding) { selId = lastList[0] ? lastList[0].b.i : null; card(lastList[0] && lastList[0].b); }
+  chips(lastList); drawMarkers(); drawCone();
+  status();
+}
+function status() {
+  const h = heading == null ? '方向未知（開一小段或開指南針）' : '車頭 ' + Math.round(heading) + '°・' + headSrc;
+  $('#st').innerHTML = (pos ? '定位 ±' + Math.round(pos.acc) + 'm<br>' + h : '尚未定位') ;
+}
+
+// ---------- 定位與方向 ----------
+function onPos(p) {
+  const c = p.coords, now = [c.latitude, c.longitude];
+  if (c.heading != null && !isNaN(c.heading) && (c.speed || 0) > 1.5) { heading = c.heading; headSrc = 'GPS'; gpsHeadAt = Date.now(); }
+  else if (lastFix && dist(lastFix, now) > 15 && (c.accuracy == null ? 99 : c.accuracy) < 30) { heading = bearing(lastFix, now); headSrc = '行進方向'; gpsHeadAt = Date.now(); }
+  if (!lastFix || dist(lastFix, now) > 15) lastFix = now;
+  if (Date.now() - gpsHeadAt > 120000 && compassHead != null) { heading = compassHead; headSrc = '指南針'; }
+  const first = !pos;
+  pos = { lat: now[0], lng: now[1], acc: c.accuracy || 0 };
+  me.setLatLng(now).setIcon(carIcon(heading)); if (!map.hasLayer(me)) me.addTo(map);
+  if (first) map.setView(now, 17);
+  else if (!map.getBounds().pad(-0.2).contains(now)) map.panTo(now);
+  refresh(true);
+}
+function onCompass(e) {
+  let h = null;
+  if (e.webkitCompassHeading != null) h = e.webkitCompassHeading;
+  else if (e.absolute && e.alpha != null) h = 360 - e.alpha;
+  if (h == null) return;
+  compassHead = h;
+  if (Date.now() - gpsHeadAt > 120000) {
+    const changed = heading == null || Math.abs(((h - heading + 540) % 360) - 180) > 12;
+    heading = h; headSrc = '指南針';
+    if (changed && pos) { me.setIcon(carIcon(heading)); refresh(true); }
+  }
+}
+async function startCompass() {
+  try {
+    if (typeof DeviceOrientationEvent !== 'undefined' && DeviceOrientationEvent.requestPermission) {
+      const r = await DeviceOrientationEvent.requestPermission(); if (r !== 'granted') return false;
+    }
+    window.addEventListener('deviceorientationabsolute', onCompass, true);
+    window.addEventListener('deviceorientation', onCompass, true);
+    compassOn = true; $('#cmp').classList.add('on'); return true;
+  } catch (e) { return false; }
+}
+function startGps() {
+  if (!navigator.geolocation) { $('#st').textContent = '這支手機不支援定位'; return; }
+  navigator.geolocation.watchPosition(onPos, err => { $('#st').textContent = '定位失敗：' + (err.code === 1 ? '請在設定允許位置' : '訊號不佳'); }, { enableHighAccuracy: true, maximumAge: 2000, timeout: 20000 });
+}
+
+// ---------- 事件 ----------
+$('#go').addEventListener('click', async () => { $('#start').remove(); await startCompass(); startGps(); });
+$('#cmp').addEventListener('click', async () => { if (!compassOn) await startCompass(); });
+$('#recenter').addEventListener('click', () => { pinnedAt = 0; if (pos) map.setView([pos.lat, pos.lng], 17); refresh(true); });
+$('#sides').addEventListener('click', e => { const b = e.target.closest('[data-side]'); if (!b) return; side = b.dataset.side; document.querySelectorAll('[data-side]').forEach(x => x.classList.toggle('on', x === b)); pinnedAt = 0; refresh(true); });
+$('#chips').addEventListener('click', e => { const b = e.target.closest('[data-id]'); if (b) select(b.dataset.id, true); });
+map.on('moveend', drawMarkers);
+map.on('click', e => { if (!pos || pos.manual) { pos = { lat: e.latlng.lat, lng: e.latlng.lng, acc: 0, manual: true }; me.setLatLng(e.latlng).addTo(map); refresh(true); } });
+function syncFilters() {
+  document.querySelectorAll('#kinds input').forEach(i => i.checked = F.kinds.includes(i.value));
+  document.querySelectorAll('#btypes input').forEach(i => i.checked = F.bt.includes(i.value));
+  $('#age').value = String(F.age); $('#maxp').value = String(F.maxp); $('#r3').checked = F.r3;
+}
+$('#filt').addEventListener('change', () => {
+  F.kinds = [...document.querySelectorAll('#kinds input:checked')].map(i => i.value);
+  F.bt = [...document.querySelectorAll('#btypes input:checked')].map(i => i.value);
+  F.age = +$('#age').value; F.maxp = +$('#maxp').value; F.r3 = $('#r3').checked;
+  try { localStorage.setItem('radarF', JSON.stringify(F)); } catch (e) {}
+  pinnedAt = 0; refresh(true);
+});
+syncFilters();
+
+// ---------- 載入資料 ----------
+fetch('data.json', { cache: 'no-cache' }).then(r => r.json()).then(j => {
+  B = j.b; meta = j.meta;
+  $('#foot').textContent = '資料範圍：' + meta.areas.join('、') + '｜' + meta.groups.toLocaleString() + ' 個社區／建案、' + meta.deals.toLocaleString() + ' 筆成交｜最新成交 ' + meta.latest + '｜更新於 ' + meta.gen + '（官方每 10 天發布一次）';
+  status(); drawMarkers(); if (pos) refresh(true);
+}).catch(() => { $('#st').textContent = '資料載入失敗，請重新整理'; });
+}
+</script>
+</body>
+</html>
