@@ -42,6 +42,7 @@ input[type=range]{width:100%;accent-color:var(--pri);min-height:32px}
 <header class="hd"><section class="band">
 <h1>換到別家，年薪可能落在哪個區間？</h1>
 <p>用網友回報的年薪 ÷ 月薪算出各考績的「全年月數」，乘上你設定的月薪，得到參考年薪，再跟你現在的年薪比較。</p>
+<p style="font-size:14px">資料來源：<a href="https://docs.google.com/spreadsheets/d/1aOsyzkdXuEofG4n3KeaNgyT0g7UIYHCPwYCer3PIQj4/htmlview" target="_blank" rel="noopener" style="color:#9fc3ff">「金融業年終大爆料」公開問卷回覆（Google 試算表）</a>，網友自行填寫；資料擷取至 2026-12-03。</p>
 <div class="top">
 <div><label for="curM">現在月薪（元）</label><input type="number" id="curM" inputmode="numeric" step="1000" min="0"></div>
 <div><label for="curA">現在年薪（元）</label><input type="number" id="curA" inputmode="numeric" step="10000" min="0"></div>
@@ -103,7 +104,7 @@ summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:
 <section class="band" style="padding-top:0">
 <details open><summary>怎麼算的、看數字前要知道的事</summary>
 <ul class="nl">
-<li><b>資料來源</b>：公開問卷「金融業年終大爆料」，網友自行填寫，不是隨機抽樣，願意填的人可能偏向年終特別好或特別差的人。已排除重複、亂填與沒有填考績的資料。</li>
+<li><b>資料來源</b>：公開問卷<a href="https://docs.google.com/spreadsheets/d/1aOsyzkdXuEofG4n3KeaNgyT0g7UIYHCPwYCer3PIQj4/htmlview" target="_blank" rel="noopener" style="color:var(--pri)">「金融業年終大爆料」回覆結果</a>（資料擷取至 2026-12-03，之後的新回覆未納入），網友自行填寫，不是隨機抽樣，願意填的人可能偏向年終特別好或特別差的人。已排除重複、亂填與沒有填考績的資料。</li>
 <li><b>全年月數</b>＝網友填的年薪 ÷ 月薪（780 筆）；年薪或月薪沒填、或算出來不在 10–60 個月之間的，改用網友自己填的全年月數（16 筆）。這樣算法跟你上面輸入的現在年薪 ÷ 月薪一致。網友的「月薪」有沒有含伙食費、加給不一定，你輸入的月薪最好跟對方開的月薪用同一個定義。</li>
 <li><b>參考年薪</b>＝你設定的月薪 × 該考績全年月數的中位數；範圍＝最低到最高。顯示的月數取到小數第二位，跟年薪用的是同一個數字。</li>
 <li><b>職務與職級差很多</b>：同一家、同考績，業務（法金AO、理專、財富）和內勤、專員和襄理的月數可能差 5 個月以上，請在卡片上選跟你相同的職務類別和職級；篩選越細，筆數越少。</li>
