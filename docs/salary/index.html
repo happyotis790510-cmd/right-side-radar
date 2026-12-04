@@ -46,8 +46,8 @@ input[type=range]{width:100%;accent-color:var(--pri);min-height:32px}
 <div class="upd"><button type="button" id="updBtn">更新資料</button><span id="updMsg"></span></div>
 <p style="font-size:14px">資料來源：<a href="https://docs.google.com/spreadsheets/d/1aOsyzkdXuEofG4n3KeaNgyT0g7UIYHCPwYCer3PIQj4/htmlview" target="_blank" rel="noopener" style="color:#9fc3ff">「金融業年終大爆料」公開問卷回覆（Google 試算表）</a>，網友自行填寫；GitHub 每天 07:10 自動重新整理，也可以按「更新資料」直接抓最新回覆。</p>
 <div class="top">
-<div><label for="curM">現在月薪（元）</label><input type="number" id="curM" inputmode="numeric" step="1000" min="0"></div>
-<div><label for="curA">現在年薪（元）</label><input type="number" id="curA" inputmode="numeric" step="10000" min="0"></div>
+<div><label for="curM">現在月薪（元）</label><input type="number" id="curM" inputmode="numeric" step="1000" min="0" placeholder="例如 52000"></div>
+<div><label for="curA">現在年薪（元）</label><input type="number" id="curA" inputmode="numeric" step="10000" min="0" placeholder="例如 830000"></div>
 <div class="wide"><label for="yrSel">比較年份</label><select id="yrSel"></select></div>
 <div><label for="sortSel">考績排序</label><select id="sortSel"><option value="desc">好 → 差</option><option value="asc">差 → 好</option></select></div>
 <div class="sl"><label for="allSl">一次調整所有公司的月薪（千元）</label>
@@ -134,13 +134,13 @@ yrsAll=Object.keys(yrCount).map(Number).sort((a,b)=>b-a);maxY=yrsAll[0];
 YR=[['all','整體（全部年份）'],['r3',`近 3 年（${maxY-2}–${maxY}）`],['r2',`近 2 年（${maxY-1}–${maxY}）`],...yrsAll.map(y=>[String(y),`${y} 年（${yrCount[y]} 筆）`])];
 if(!YR.some(y=>y[0]===S.yr))S.yr='all';}
 const yrOk=(y,m)=>m==='all'||(m==='r3'?y>=maxY-2:m==='r2'?y>=maxY-1:y===+m);
-const DEF={curM:52000,curA:830000,yr:'all',sort:'desc',all:52,cards:[{co:'元大',sub:'銀行',cat:-1,lvl:-1,m:52},{co:'凱基',sub:'銀行',cat:-1,lvl:-1,m:52}]};
+const DEF={curM:0,curA:0,yr:'all',sort:'desc',all:50,cards:[{co:'元大',sub:'銀行',cat:-1,lvl:-1,m:50},{co:'凱基',sub:'銀行',cat:-1,lvl:-1,m:50}]};
 let S;
-try{S=JSON.parse(localStorage.getItem('finSalaryCmp2')||'null')}catch(e){S=null}
+try{S=JSON.parse(localStorage.getItem('finSalaryCmp3')||'null')}catch(e){S=null}
 if(!S||!Array.isArray(S.cards))S=JSON.parse(JSON.stringify(DEF));
 S.cards.forEach(c=>{if(c.cat==null)c.cat=-1;if(c.lvl==null)c.lvl=-1});
 years();
-const save=()=>{try{localStorage.setItem('finSalaryCmp2',JSON.stringify(S))}catch(e){}};
+const save=()=>{try{localStorage.setItem('finSalaryCmp3',JSON.stringify(S))}catch(e){}};
 const subsOf=co=>{const ci=D.cos.indexOf(co);return D.subs.filter((s,si)=>D.rows.some(r=>r[0]===ci&&r[1]===si))};
 const med=a=>{const v=[...a].sort((x,y)=>x-y),n=v.length;return n%2?v[(n-1)/2]:(v[n/2-1]+v[n/2])/2};
 const opt=(arr,cur)=>arr.map(([v,t])=>`<option value="${esc(v)}"${String(v)===String(cur)?' selected':''}>${esc(t)}</option>`).join('');
@@ -172,7 +172,7 @@ function ticks(lo,hi){const span=hi-lo,raw=span/5,p=Math.pow(10,Math.floor(Math.
   const out=[];for(let t=Math.ceil(lo/st)*st;t<=hi;t+=st)out.push(t);return out}
 function update(){
   $('allV').textContent=fm(S.all*1000);
-  const mDiff=S.curM>0&&S.curA>0?`你現在的年薪＝月薪的 ${r2(S.curA/S.curM)} 個月。`:'';
+  const mDiff=S.curM>0&&S.curA>0?`你現在的年薪＝月薪的 ${r2(S.curA/S.curM)} 個月。`:'先填上現在的月薪和年薪，才會顯示比現在多或少多少。';
   $('curNote').textContent=`${mDiff}上面的拉霸會一起調整所有公司的月薪，每張卡片也能各自調整。`;
   const all=S.cards.map(c=>({c,g:groups(c)}));
   let lo=S.curA>0?S.curA:Infinity,hi=S.curA>0?S.curA:0;
