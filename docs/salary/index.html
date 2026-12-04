@@ -20,7 +20,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,"Noto S
 h1{font-weight:700;font-size:clamp(24px,3.8vw,38px);line-height:1.15;margin:0 0 8px;text-wrap:balance}
 p{max-width:72ch;margin:0 0 10px}.mute{color:var(--mute)}
 input,select,button{font:inherit;font-size:16px;color:var(--ink)}
-input[type=number],select{min-height:44px;padding:0 10px;border:1px solid var(--rule);border-radius:8px;background:var(--panel);width:100%}
+input[type=text],input[type=number],select{min-height:44px;padding:0 10px;border:1px solid var(--rule);border-radius:8px;background:var(--panel);width:100%}
 button{min-height:44px;padding:0 16px;border:1px solid var(--rule);background:var(--panel);border-radius:8px;cursor:pointer}
 button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--pri);outline-offset:2px}
 input[type=range]{width:100%;accent-color:var(--pri);min-height:32px}
@@ -31,7 +31,7 @@ input[type=range]{width:100%;accent-color:var(--pri);min-height:32px}
 <body>
 <style>
 .hd{background:var(--navy);color:#fff}.hd .band{padding-bottom:24px}.hd .mute,.hd label,.hd p{color:#c9d6ee}
-.hd input[type=number],.hd select{background:#fff;color:#0f1b2d;border-color:#2c4f8a}.hd input[type=range]{accent-color:#7fb0ff}
+.hd input[type=text],.hd input[type=number],.hd select{background:#fff;color:#0f1b2d;border-color:#2c4f8a}.hd input[type=range]{accent-color:#7fb0ff}
 .upd{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:6px 0 10px;font-size:14px;color:#c9d6ee}.upd button{background:#fff;color:#0b2a5b;border-color:#fff;font-weight:600}.upd button[disabled]{opacity:.7;cursor:progress}
 .top{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px 24px;align-items:end;margin-top:16px}
 .top label{display:block;font-size:13px;margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -46,13 +46,13 @@ input[type=range]{width:100%;accent-color:var(--pri);min-height:32px}
 <div class="upd"><button type="button" id="updBtn">更新資料</button><span id="updMsg"></span></div>
 <p style="font-size:14px">資料來源：<a href="https://docs.google.com/spreadsheets/d/1aOsyzkdXuEofG4n3KeaNgyT0g7UIYHCPwYCer3PIQj4/htmlview" target="_blank" rel="noopener" style="color:#9fc3ff">「金融業年終大爆料」公開問卷回覆（Google 試算表）</a>，網友自行填寫；GitHub 每天 07:10 自動重新整理，也可以按「更新資料」直接抓最新回覆。</p>
 <div class="top">
-<div><label for="curM">現在月薪（元）</label><input type="number" id="curM" inputmode="numeric" step="1000" min="0" placeholder="例如 52000"></div>
-<div><label for="curA">現在年薪（元）</label><input type="number" id="curA" inputmode="numeric" step="10000" min="0" placeholder="例如 830000"></div>
+<div><label for="curM">現在月薪（元）</label><input type="text" id="curM" inputmode="numeric" autocomplete="off" placeholder="例如 52,000"></div>
+<div><label for="curA">現在年薪（元）</label><input type="text" id="curA" inputmode="numeric" autocomplete="off" placeholder="例如 830,000"></div>
 <div class="wide"><label for="yrSel">比較年份</label><select id="yrSel"></select></div>
 <div><label for="sortSel">考績排序</label><select id="sortSel"><option value="desc">好 → 差</option><option value="asc">差 → 好</option></select></div>
 <div class="sl"><label for="allSl">一次調整所有公司的月薪（千元）</label>
 <div class="slv"><input type="range" id="allSl" min="25" max="150" step="1"><b id="allV"></b></div></div>
-<div class="sl"><p id="curNote" style="margin:0;font-size:14px"></p></div>
+<div class="sl"><p id="curWarn" style="margin:0 0 4px;font-size:14px;color:#ffd27a;font-weight:600"></p><p id="curNote" style="margin:0;font-size:14px"></p></div>
 </div>
 </section></header>
 
@@ -68,7 +68,7 @@ input[type=range]{width:100%;accent-color:var(--pri);min-height:32px}
 .cm b{flex:none;font-size:20px;color:var(--pri);font-weight:700;font-variant-numeric:tabular-nums}
 .gr,.ax{display:grid;grid-template-columns:58px minmax(0,1fr) 104px;gap:10px;align-items:center}
 .gr{padding:10px 0;border-top:1px solid var(--rule)}
-.gl b{display:block;font-size:17px;font-weight:700;line-height:1.2}.gl span{display:block;font-size:13px;color:var(--mute)}
+.gl b{display:block;font-size:17px;font-weight:700;line-height:1.2}.gl span{display:block;font-size:13px;color:var(--mute);white-space:nowrap}.gl .sm{color:var(--dn);font-size:12px}
 .gr.few .st{opacity:.5}
 .st{position:relative;height:22px}
 .st .tk{position:absolute;left:0;right:0;top:10px;height:2px;background:var(--trk)}
@@ -83,7 +83,7 @@ input[type=range]{width:100%;accent-color:var(--pri);min-height:32px}
 @container (max-width:430px){
  .gr{grid-template-columns:minmax(0,1fr) auto;row-gap:6px}
  .gr>.sw{grid-column:1/-1;grid-row:2}.gr>.gv{grid-row:1;grid-column:2}
- .gl b{display:inline;margin-right:8px}.gl span{display:inline}
+ .gl b{display:inline;margin-right:8px}.gl span{display:inline;margin-right:6px}
  .gv b{display:inline;margin-right:8px}.gv span{display:inline;margin-left:6px}
  .ax{grid-template-columns:minmax(0,1fr)}.ax .sc{grid-column:1}
 }
@@ -92,10 +92,33 @@ input[type=range]{width:100%;accent-color:var(--pri);min-height:32px}
 .add{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-top:18px}
 .add button.p{background:var(--pri);color:light-dark(#fff,#0b1220);border-color:var(--pri);font-weight:600}
 </style>
+<style>
+.tabs{display:flex;gap:6px;border-bottom:2px solid var(--rule);margin-bottom:18px}
+.tabs button{border:0;border-bottom:3px solid transparent;border-radius:0;background:none;font-weight:600;color:var(--mute);margin-bottom:-2px;padding:0 14px}
+.tabs button[aria-selected=true]{color:var(--pri);border-bottom-color:var(--pri)}
+.ovf{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:12px}
+@media(max-width:760px){.ovf{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.ovr{display:grid;grid-template-columns:120px minmax(0,1fr);gap:12px;align-items:center;padding:12px 0;border-top:1px solid var(--rule)}
+.ovr .co b{display:block;font-size:17px}.ovr .co span{font-size:13px;color:var(--mute)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-width:86px;padding:6px 10px;border-radius:8px;border:1px solid var(--rule);background:color-mix(in srgb,var(--pri) calc(var(--h,0)*28%),var(--panel))}
+.chip.few{border-style:dashed}
+.chip .g{font-size:13px;font-weight:700}.chip .v{font-size:18px;font-weight:700;font-variant-numeric:tabular-nums}.chip .n{font-size:12px;color:var(--mute)}
+.chip .a{font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums}
+@media(max-width:520px){.ovr{grid-template-columns:minmax(0,1fr)}}
+</style>
 <section class="band">
+<div class="tabs" role="tablist"><button type="button" role="tab" id="tabCalc" aria-selected="true">個別試算</button><button type="button" role="tab" id="tabOv" aria-selected="false">各家一覽</button></div>
+<div id="ovPane" hidden>
+<p class="mute" style="font-size:14px">各家公司每個考績的全年月數中位數（年薪 ÷ 月薪），由好到差排列；年份用上方的「比較年份」。格子顏色越深＝月數越多；虛線框＝樣本少於 3 筆。小字是用上方拉霸的月薪換算的年薪。</p>
+<div class="ovf"><select id="ovSub" aria-label="子公司"></select><select id="ovCat" aria-label="職務類別"></select><select id="ovLvl" aria-label="職級"></select><select id="ovSort" aria-label="排序"><option value="def">原始順序</option><option value="top">依最好考績月數排序</option><option value="mid">依中間考績月數排序</option></select></div>
+<div id="ov"></div>
+</div>
+<div id="calcPane">
 <div class="leg"><span><i style="width:12px;height:12px;border-radius:50%;background:var(--pri)"></i>中位數</span><span><i style="width:22px;height:8px;border-radius:4px;background:var(--rng)"></i>最低到最高</span><span><i style="height:14px;border-left:2px dashed var(--now)"></i>你現在的年薪</span><span>所有卡片共用同一把尺（單位：萬元）</span><span>條狀圖淡色＝樣本少於 3 筆</span></div>
 <div class="cards" id="cards"></div>
 <div class="add"><button type="button" class="p" id="addBtn">＋ 新增比較公司</button><button type="button" id="resetBtn">恢復預設</button><span class="mute" style="font-size:14px">設定會記在這台裝置的瀏覽器裡</span></div>
+</div>
 </section>
 
 <style>
@@ -169,12 +192,29 @@ function build(){
       <p class="cn">${esc(D.notes[c.co]||'')}</p></div>`}).join('');
   update();
 }
+function overview(){
+  const o=S.ov||(S.ov={sub:'銀行',cat:-1,lvl:-1,sort:'def'});
+  const fake=co=>({co,sub:o.sub,cat:o.cat,lvl:o.lvl});
+  const sd=S.sort;S.sort='desc';const lists=D.cos.map(co=>({co,g:groups(fake(co))}));S.sort=sd;
+  const all=lists.flatMap(l=>l.g.map(x=>x.md));const mn=Math.min(...all,99),mx=Math.max(...all,0);
+  const key=l=>{const r=l.g.filter(x=>!x.unranked);if(!r.length)return -1;return o.sort==='top'?r[0].md:r[Math.floor((r.length-1)/2)].md};
+  if(o.sort!=='def')lists.sort((a,b)=>key(b)-key(a));
+  const m=S.all*1000;
+  $('ov').innerHTML=lists.map(l=>`<div class="ovr"><div class="co"><b>${esc(l.co)}</b><span>${esc(o.sub)}・${l.g.reduce((a,x)=>a+x.n,0)} 筆</span></div>
+    <div class="chips">${l.g.length?l.g.map(x=>`<div class="chip${x.n<3?' few':''}" style="--h:${mx>mn?((x.md-mn)/(mx-mn)).toFixed(2):0}"><div class="g">${esc(x.name)}</div><div class="v">${x.md}<small style="font-size:12px;font-weight:400"> 個月</small></div><div class="n">${x.n} 筆${x.n>1?`・${x.lo}–${x.hi}`:''}</div><div class="a">≈ ${w(x.md*m)} 萬</div></div>`).join(''):'<span class="mute" style="font-size:14px">這個條件下沒有資料</span>'}</div></div>`).join('');
+}
+function ovControls(){const o=S.ov||(S.ov={sub:'銀行',cat:-1,lvl:-1,sort:'def'});
+  $('ovSub').innerHTML=opt(['整體',...D.subs].map(x=>[x,x==='整體'?'全部子公司':x]),o.sub);
+  $('ovCat').innerHTML=opt([[-1,'全部職務'],...D.cats.map((t,j)=>[j,t])],o.cat);
+  $('ovLvl').innerHTML=opt([[-1,'全部職級'],...D.lvls.map((t,j)=>[j,t])],o.lvl);$('ovSort').value=o.sort}
 function ticks(lo,hi){const span=hi-lo,raw=span/5,p=Math.pow(10,Math.floor(Math.log10(raw))),st=[1,2,2.5,5,10].map(k=>k*p).find(k=>k>=raw)||raw;
   const out=[];for(let t=Math.ceil(lo/st)*st;t<=hi;t+=st)out.push(t);return out}
 function update(){
   $('allV').textContent=fm(S.all*1000);
   const mDiff=S.curM>0&&S.curA>0?`你現在的年薪＝月薪的 ${r2(S.curA/S.curM)} 個月。`:'先填上現在的月薪和年薪，才會顯示比現在多或少多少。';
   $('curNote').textContent=`${mDiff}上面的拉霸會一起調整所有公司的月薪，每張卡片也能各自調整。`;
+  const ratio=S.curM>0&&S.curA>0?S.curA/S.curM:null;
+  $('curWarn').textContent=ratio!=null&&ratio<12?`年薪只有月薪的 ${r2(ratio)} 倍，比 12 個月還少，是不是少打一個 0？`:ratio!=null&&ratio>40?`年薪是月薪的 ${r2(ratio)} 倍，是不是多打一個 0？`:'';
   const all=S.cards.map(c=>({c,g:groups(c)}));
   let lo=S.curA>0?S.curA:Infinity,hi=S.curA>0?S.curA:0;
   all.forEach(({c,g})=>g.forEach(x=>{lo=Math.min(lo,x.lo*c.m*1000);hi=Math.max(hi,x.hi*c.m*1000)}));
@@ -191,37 +231,45 @@ function update(){
     const sl=el.querySelector('input[type=range]');if(+sl.value!==c.m)sl.value=c.m;
     const filt=[c.cat>=0?D.cats[c.cat]:'',c.lvl>=0?D.lvls[c.lvl]:''].filter(Boolean).join('・');
     el.querySelector('.body').innerHTML=g.length?axis+g.map(x=>{const a=x.md*m;
-      return `<div class="gr${x.n<3?' few':''}"><div class="gl"><b>${esc(x.name)}</b><span>${x.n} 筆${x.n<3?'・樣本少':''}</span></div>
+      return `<div class="gr${x.n<3?' few':''}"><div class="gl"><b>${esc(x.name)}</b><span>${x.n} 筆</span>${x.n<3?'<span class="sm">樣本少</span>':''}</div>
       <div class="sw"><div class="st"><div class="tk"></div><div class="rg" style="left:${X(x.lo*m).toFixed(2)}%;width:${(X(x.hi*m)-X(x.lo*m)).toFixed(2)}%"></div><div class="md" style="left:${X(a).toFixed(2)}%"></div>${S.curA>0?`<div class="cur" style="left:${X(S.curA).toFixed(2)}%"></div>`:''}</div>
       <div class="mo">${x.md} 個月${x.n>1?`・${w(x.lo*m)}～${w(x.hi*m)} 萬`:''}</div></div>
       <div class="gv"><b>${fm(a)}</b>${diff(a)}</div></div>`}).join('')
       :`<div class="empty">${esc(c.co)}・${esc(c.sub)}${filt?'・'+esc(filt):''} 在「${esc(yl)}」沒有有考績的資料，換個年份、子公司或放寬職務／職級試試。</div>`;
   });
+  overview();
   save();
 }
 $('notes').innerHTML=D.cos.map(c=>`<div><b>${esc(c)}</b>：${esc(D.notes[c]||'')}</div>`).join('');
 $('yrSel').innerHTML=opt(YR,S.yr);
 const msg=t=>{$('updMsg').textContent=t};
 const metaTxt=(src)=>{const m=D.meta||{};return `${src}：有考績可用 ${D.rows.length} 筆${m.lastResponse?`・最新一筆回覆 ${m.lastResponse.split(' ')[0]}`:''}${m.built?`・整理於 ${m.built}`:''}`};
-function useData(nd,src){if(!nd||!Array.isArray(nd.rows)||!nd.rows.length)throw new Error('empty');D=nd;years();$('yrSel').innerHTML=opt(YR,S.yr);build();msg(metaTxt(src))}
+function useData(nd,src){if(!nd||!Array.isArray(nd.rows)||!nd.rows.length)throw new Error('empty');D=nd;years();$('yrSel').innerHTML=opt(YR,S.yr);ovControls();build();msg(metaTxt(src))}
 const SHEET='https://docs.google.com/spreadsheets/d/1aOsyzkdXuEofG4n3KeaNgyT0g7UIYHCPwYCer3PIQj4/export?format=csv';
 async function getJSON(){const r=await fetch('data.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw new Error(r.status);return r.json()}
 async function refresh(live){const b=$('updBtn');b.disabled=true;msg(live?'正在向 Google 試算表抓最新回覆…':'讀取資料中…');
   try{if(live&&window.SalaryClean){try{const r=await fetch(SHEET,{cache:'no-store'});if(!r.ok)throw new Error(r.status);const nd=window.SalaryClean.clean(await r.text());nd.meta.built='剛剛（直接抓試算表）';useData(nd,'已更新為最新回覆');return}catch(e){}}
     useData(await getJSON(),live?'無法直接連到試算表，改用每天 07:10 自動整理的版本':'資料');
   }catch(e){msg(metaTxt('目前顯示內建資料（無法連線更新）'))}finally{b.disabled=false}}
+const showTab=t=>{const ov=t==='ov';$('ovPane').hidden=!ov;$('calcPane').hidden=ov;$('tabOv').setAttribute('aria-selected',ov);$('tabCalc').setAttribute('aria-selected',!ov);S.tab=t;save()};
+$('tabCalc').addEventListener('click',()=>showTab('calc'));$('tabOv').addEventListener('click',()=>showTab('ov'));
+ovControls();
+[['ovSub','sub',0],['ovCat','cat',1],['ovLvl','lvl',1],['ovSort','sort',0]].forEach(([id,k,n])=>$(id).addEventListener('change',e=>{S.ov[k]=n?+e.target.value:e.target.value;update()}));
 $('updBtn').addEventListener('click',()=>{try{window.goatcounter&&window.goatcounter.count&&window.goatcounter.count({path:'click-update',title:'按更新資料',event:true})}catch(e){}refresh(true)});
-const syncTop=()=>{$('curM').value=S.curM||'';$('curA').value=S.curA||'';$('yrSel').value=S.yr;$('sortSel').value=S.sort;$('allSl').value=S.all};
+const syncTop=()=>{$('curM').value=S.curM?fm(S.curM):'';$('curA').value=S.curA?fm(S.curA):'';$('yrSel').value=S.yr;$('sortSel').value=S.sort;$('allSl').value=S.all};
 syncTop();
-$('curM').addEventListener('input',e=>{S.curM=+e.target.value||0;update()});
-$('curA').addEventListener('input',e=>{S.curA=+e.target.value||0;update()});
+function moneyInput(id,key){const el=$(id);el.addEventListener('input',()=>{const raw=el.value,pos=el.selectionStart||raw.length;
+  const digitsBefore=raw.slice(0,pos).replace(/\D/g,'').length;const d=raw.replace(/\D/g,'').replace(/^0+(?=\d)/,'').slice(0,9);
+  S[key]=d?+d:0;el.value=d?fm(+d):'';let p=0,c=0;while(p<el.value.length&&c<digitsBefore){if(/\d/.test(el.value[p]))c++;p++}
+  try{el.setSelectionRange(p,p)}catch(e){}update()})}
+moneyInput('curM','curM');moneyInput('curA','curA');
 $('yrSel').addEventListener('change',e=>{S.yr=e.target.value;update()});
 $('sortSel').addEventListener('change',e=>{S.sort=e.target.value;update()});
 $('allSl').addEventListener('input',e=>{S.all=+e.target.value;S.cards.forEach(c=>c.m=S.all);update()});
 $('addBtn').addEventListener('click',()=>{const used=S.cards.map(c=>c.co);const co=D.cos.find(x=>!used.includes(x))||D.cos[0];
   S.cards.push({co,sub:subsOf(co).includes('銀行')?'銀行':'整體',cat:-1,lvl:-1,m:S.all});build();
   const cs=$('cards').children;cs[cs.length-1].scrollIntoView({behavior:'smooth',block:'nearest'})});
-$('resetBtn').addEventListener('click',()=>{S=JSON.parse(JSON.stringify(DEF));syncTop();build()});
+$('resetBtn').addEventListener('click',()=>{S=JSON.parse(JSON.stringify(DEF));syncTop();ovControls();build();showTab('calc')});
 $('cards').addEventListener('change',e=>{const k=e.target.dataset.k,card=e.target.closest('.card');if(!card)return;const c=S.cards[+card.dataset.i];
   if(k==='co'){c.co=e.target.value;if(!subsOf(c.co).includes(c.sub))c.sub=subsOf(c.co).includes('銀行')?'銀行':'整體';build()}
   else if(k==='sub'){c.sub=e.target.value;update()}
@@ -229,6 +277,7 @@ $('cards').addEventListener('change',e=>{const k=e.target.dataset.k,card=e.targe
 $('cards').addEventListener('input',e=>{if(e.target.dataset.k!=='m')return;S.cards[+e.target.closest('.card').dataset.i].m=+e.target.value;update()});
 $('cards').addEventListener('click',e=>{if(e.target.dataset.k!=='del')return;S.cards.splice(+e.target.closest('.card').dataset.i,1);build()});
 build();
+showTab(S.tab==='ov'?'ov':'calc');
 msg(metaTxt('內建資料'));
 if(location.protocol.startsWith('http')&&!location.hostname.endsWith('claude.ai')&&!location.hostname.endsWith('claudeusercontent.com'))refresh(false);
 }
