@@ -108,7 +108,7 @@ input[type=range]{width:100%;accent-color:var(--pri);min-height:32px}
 @media(max-width:520px){.ovr{grid-template-columns:minmax(0,1fr)}}
 </style>
 <section class="band">
-<div class="tabs" role="tablist"><button type="button" role="tab" id="tabCalc" aria-selected="true">個別試算</button><button type="button" role="tab" id="tabOv" aria-selected="false">各家一覽</button></div>
+<div class="tabs" role="tablist"><button type="button" role="tab" id="tabCalc" aria-selected="true">個別試算</button><button type="button" role="tab" id="tabOv" aria-selected="false">考績v.s.年終月數一覽</button></div>
 <div id="ovPane" hidden>
 <p class="mute" style="font-size:14px">各家公司每個考績的全年月數中位數（年薪 ÷ 月薪），由好到差排列；年份用上方的「比較年份」。格子顏色越深＝月數越多；虛線框＝樣本少於 3 筆。小字是用上方拉霸的月薪換算的年薪。</p>
 <div class="ovf"><select id="ovSub" aria-label="子公司"></select><select id="ovCat" aria-label="職務類別"></select><select id="ovLvl" aria-label="職級"></select><select id="ovSort" aria-label="排序"><option value="def">原始順序</option><option value="top">依最好考績月數排序</option><option value="mid">依中間考績月數排序</option></select></div>
